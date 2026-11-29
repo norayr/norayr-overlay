@@ -1,0 +1,68 @@
+--- a/Libraries/LibWeb/Editing/Commands.cpp
++++ b/Libraries/LibWeb/Editing/Commands.cpp
+@@ -80,12 +80,12 @@
+ {
+     // If queryCommandState("bold") returns true, set the selection's value to "normal".
+     if (MUST(document.query_command_state(CommandNames::bold))) {
+-        set_the_selections_value(document, CommandNames::bold, "normal"sv);
++        set_the_selections_value(document, CommandNames::bold, Utf16View::from_ascii("normal"sv));
+     }
+ 
+     // Otherwise set the selection's value to "bold".
+     else {
+-        set_the_selections_value(document, CommandNames::bold, "bold"sv);
++        set_the_selections_value(document, CommandNames::bold, Utf16View::from_ascii("bold"sv));
+     }
+ 
+     // Either way, return true.
+@@ -2639,12 +2639,12 @@
+ {
+     // If queryCommandState("italic") returns true, set the selection's value to "normal".
+     if (MUST(document.query_command_state(CommandNames::italic))) {
+-        set_the_selections_value(document, CommandNames::italic, "normal"sv);
++        set_the_selections_value(document, CommandNames::italic, Utf16View::from_ascii("normal"sv));
+     }
+ 
+     // Otherwise set the selection's value to "italic".
+     else {
+-        set_the_selections_value(document, CommandNames::italic, "italic"sv);
++        set_the_selections_value(document, CommandNames::italic, Utf16View::from_ascii("italic"sv));
+     }
+ 
+     // Either way, return true.
+@@ -3056,7 +3056,7 @@
+ 
+     // Otherwise set the selection's value to "line-through".
+     else {
+-        set_the_selections_value(document, CommandNames::strikethrough, "line-through"sv);
++        set_the_selections_value(document, CommandNames::strikethrough, Utf16View::from_ascii("line-through"sv));
+     }
+ 
+     // Either way, return true.
+@@ -3092,7 +3092,7 @@
+ 
+     // 3. If state is false, set the selection's value to "subscript".
+     if (!state)
+-        set_the_selections_value(document, CommandNames::subscript, "subscript"sv);
++        set_the_selections_value(document, CommandNames::subscript, Utf16View::from_ascii("subscript"sv));
+ 
+     // 4. Return true.
+     return true;
+@@ -3145,7 +3145,7 @@
+ 
+     // 3. If state is false, set the selection's value to "superscript".
+     if (!state)
+-        set_the_selections_value(document, CommandNames::superscript, "superscript"sv);
++        set_the_selections_value(document, CommandNames::superscript, Utf16View::from_ascii("superscript"sv));
+ 
+     // 4. Return true.
+     return true;
+@@ -3209,7 +3209,7 @@
+ 
+     // Otherwise set the selection's value to "underline".
+     else {
+-        set_the_selections_value(document, CommandNames::underline, "underline"sv);
++        set_the_selections_value(document, CommandNames::underline, Utf16View::from_ascii("underline"sv));
+     }
+ 
+     // Either way, return true.

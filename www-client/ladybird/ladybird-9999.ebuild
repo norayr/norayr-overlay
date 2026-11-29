@@ -20,6 +20,10 @@ KEYWORDS=""
 IUSE="pulseaudio"
 RESTRICT="test network-sandbox"
 
+PATCHES=(
+    "${FILESDIR}/ladybird-gcc14-utf16.patch"
+)
+
 RDEPEND="
 	>=dev-qt/qtbase-6.10:6[gui,widgets,network,dbus,X]
 	>=dev-qt/qtpositioning-6.10:6
