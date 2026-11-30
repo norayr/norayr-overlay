@@ -34,13 +34,23 @@ src_compile() {
 src_install() {
   dobin src/wmlaptop
   dodoc README README.IT INSTALL CHANGELOG BUGS AUTHORS THANKS LICENSE
+  if [[ -f wmlaptop.conf.example ]]; then
+    dodoc wmlaptop.conf.example
+  fi
 }
 
 pkg_postinst() {
-  elog "To allow wmlaptop to shutdown the system as a regular user,"
-  elog "you may need to configure sudo. Add the following to /etc/sudoers:"
+  elog "Frequency limits and other defaults can be stored in /etc/wmlaptop.conf"
+  elog "or in \$XDG_CONFIG_HOME/wmlaptop/wmlaptop.conf. See"
+  elog "/usr/share/doc/${PF}/wmlaptop.conf.example for the available settings."
   elog ""
-  elog "  youruser ALL=(root) NOPASSWD: /sbin/shutdown"
+  elog "To allow wmlaptop to shut down the system as a regular user, configure"
+  elog "doas or sudo for /sbin/shutdown and select the command in the"
+  elog "configuration file, for example:"
   elog ""
-  elog "You may also want to adjust SHUTDOWN_BIN or SHUTDOWN_ARGS in src/autoscript.h"
+  elog "  shutdown_command = doas /sbin/shutdown"
+  elog ""
+  elog "or:"
+  elog ""
+  elog "  shutdown_command = sudo /sbin/shutdown"
 }
