@@ -16,7 +16,7 @@ EGIT_BRANCH="master"
 LICENSE="BSD-2 BSD MIT Apache-2.0 LGPL-2.1+ MPL-2.0 ISC ZLIB FTL Unicode-3.0"
 SLOT="0"
 KEYWORDS=""
-IUSE="pulseaudio"
+IUSE="pipewire pulseaudio"
 RESTRICT="test network-sandbox"
 
 RDEPEND="
@@ -25,6 +25,7 @@ RDEPEND="
 	dev-libs/glib:2
 	media-libs/fontconfig
 	media-libs/libglvnd
+	pipewire? ( media-video/pipewire )
 	pulseaudio? (
 		|| (
 			media-libs/libpulse
@@ -74,10 +75,22 @@ src_prepare() {
 			's/(set_the_selections_value\(document, CommandNames::[[:alnum:]_]+, )("[^"]+"sv)\);/\1Utf16View::from_ascii(\2));/' \
 			"${commands}" || die
 	fi
-    # Compatibility with newer Rust compilers.
-    sed -i 's/\.fetch_update(/.try_update(/g' \
-        AK/Rust/src/row_block.rs \
-        AK/Rust/src/lib.rs || die
+
+	# Rust 1.99 deprecated fetch_update() in favor of try_update().
+	sed -i 's/\.fetch_update(/.try_update(/g' \
+		AK/Rust/src/row_block.rs \
+		AK/Rust/src/lib.rs || die
+
+	# Keep the camera service, but use its NoCameras backend without PipeWire.
+	if ! use pipewire; then
+		local camera=Services/CameraServer/CMakeLists.txt
+		if [[ -f ${camera} ]]; then
+			sed -i -E \
+				's/pkg_check_modules\(PIPEWIRE[[:space:]]+(REQUIRED[[:space:]]+)?IMPORTED_TARGET[[:space:]]+libpipewire-0\.3\)/set(PIPEWIRE_FOUND FALSE)/g' \
+				"${camera}" || die
+		fi
+	fi
+
 	if ! use pulseaudio; then
 		sed -i 's/pkg_check_modules(PULSEAUDIO IMPORTED_TARGET libpulse)/set(PULSEAUDIO_FOUND FALSE)/' \
 			Meta/CMake/audio.cmake || die
