@@ -6,18 +6,17 @@ EAPI=8
 PYTHON_COMPAT=( python3_{12..14} )
 RUST_MIN_VER="1.98.0"
 
-inherit git-r3 multiprocessing python-any-r1 rust toolchain-funcs xdg
+inherit multiprocessing python-any-r1 rust toolchain-funcs xdg
 
 DESCRIPTION="Independent web browser with its own web engine"
 HOMEPAGE="https://ladybird.org/ https://github.com/LadybirdBrowser/ladybird"
-EGIT_REPO_URI="https://github.com/LadybirdBrowser/ladybird.git"
-EGIT_BRANCH="master"
+SRC_URI="https://download.ladybird.org/linux/${PV}/${P}-source.tar.xz"
 # Includes the licenses of bundled runtime dependencies.
 LICENSE="BSD-2 BSD MIT Apache-2.0 LGPL-2.1+ MPL-2.0 ISC ZLIB FTL Unicode-3.0"
 SLOT="0"
-KEYWORDS=""
-IUSE="pipewire pulseaudio"
-RESTRICT="test network-sandbox"
+KEYWORDS="~amd64"
+IUSE="pulseaudio"
+RESTRICT="mirror test network-sandbox"
 
 RDEPEND="
 	>=dev-qt/qtbase-6.10:6[gui,widgets,network,dbus,X]
@@ -25,7 +24,6 @@ RDEPEND="
 	dev-libs/glib:2
 	media-libs/fontconfig
 	media-libs/libglvnd
-	pipewire? ( media-video/pipewire )
 	pulseaudio? (
 		|| (
 			media-libs/libpulse
@@ -81,25 +79,31 @@ src_prepare() {
 		AK/Rust/src/row_block.rs \
 		AK/Rust/src/lib.rs || die
 
-	# Keep the camera service, but use its NoCameras backend without PipeWire.
-	if ! use pipewire; then
-		local camera=Services/CameraServer/CMakeLists.txt
-		if [[ -f ${camera} ]]; then
-			sed -i -E \
-				's/pkg_check_modules\(PIPEWIRE[[:space:]]+(REQUIRED[[:space:]]+)?IMPORTED_TARGET[[:space:]]+libpipewire-0\.3\)/set(PIPEWIRE_FOUND FALSE)/g' \
-				"${camera}" || die
-		fi
-	fi
-
 	if ! use pulseaudio; then
 		sed -i 's/pkg_check_modules(PULSEAUDIO IMPORTED_TARGET libpulse)/set(PULSEAUDIO_FOUND FALSE)/' \
 			Meta/CMake/audio.cmake || die
 	fi
 
-	# The upstream build driver configures CMake using the Release preset.
-	# Keep bundled libraries in a private directory rather than /usr/lib*.
-	sed -i '/"LADYBIRD_VCPKG_TYPE": "release"/i\        "CMAKE_INSTALL_PREFIX": "/opt/ladybird",\n        "CMAKE_INSTALL_LIBDIR": "lib",\n        "CMAKE_INSTALL_LIBEXECDIR": "libexec",\n        "BUILD_TESTING": "OFF",\n        "LADYBIRD_ENABLE_UPDATE_CHECK": "OFF",' \
-		Meta/CMake/presets/CMakeBasePresets.json || die
+	# Configure the release preset used by the upstream build driver.
+	# Keep vcpkg libraries private and let Portage manage browser updates.
+	"${PYTHON}" - "${PV}" <<'PYTHON' || die
+import json
+import sys
+from pathlib import Path
+
+path = Path("Meta/CMake/presets/CMakeBasePresets.json")
+config = json.loads(path.read_text())
+release = next(p for p in config["configurePresets"] if p["name"] == "Release_base")
+release["cacheVariables"].update({
+    "CMAKE_INSTALL_PREFIX": "/opt/ladybird",
+    "CMAKE_INSTALL_LIBDIR": "lib",
+    "CMAKE_INSTALL_LIBEXECDIR": "libexec",
+    "BUILD_TESTING": "OFF",
+    "LADYBIRD_ENABLE_UPDATE_CHECK": "OFF",
+    "LADYBIRD_VERSION": sys.argv[1],
+})
+path.write_text(json.dumps(config, indent=2) + "\n")
+PYTHON
 
 	default
 }
@@ -109,7 +113,7 @@ src_configure() {
 }
 
 src_compile() {
-	# vcpkg and the Rust build download pinned dependencies during the build.
+	# Upstream still downloads vcpkg, Rust crates and build-time data.
 	export CARGO_HOME="${WORKDIR}/cargo-home"
 	export VCPKG_MAX_CONCURRENCY="$(makeopts_jobs)"
 	"${PYTHON}" Meta/ladybird.py build --preset Release \
