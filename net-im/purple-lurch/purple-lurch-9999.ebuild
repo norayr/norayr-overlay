@@ -27,15 +27,19 @@ DEPEND="${RDEPEND}
 	virtual/pkgconfig
 "
 
+
 src_prepare() {
 	default
 
 	# Fix CMake compatibility with modern CMake (4.x).
-	# The bundled libsignal-protocol-c requires CMake < 3.5, which is no
-	# longer supported. Update the minimum required version to 3.5.
-	# See: https://bugs.gentoo.org/952102
 	sed -i -e 's/cmake_minimum_required(VERSION 2.8.4)/cmake_minimum_required(VERSION 3.5)/' \
 		lib/axc/lib/libsignal-protocol-c/CMakeLists.txt || die "Failed to patch CMakeLists.txt"
+
+	# Prevent CMake's internal test-compile from failing by only compiling
+	# a static object instead of trying to link an executable that depends
+	# on libraries not yet built.
+	sed -i -e 's|cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-fPIC \.\.|cmake -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-fPIC ..|' \
+		lib/axc/Makefile || die "Failed to patch lib/axc/Makefile"
 }
 
 src_compile() {
