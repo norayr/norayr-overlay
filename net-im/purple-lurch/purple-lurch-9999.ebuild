@@ -27,29 +27,34 @@ DEPEND="${RDEPEND}
 	virtual/pkgconfig
 "
 
-
 src_prepare() {
 	default
 
 	# Fix CMake compatibility with modern CMake (4.x).
-	sed -i -e 's/cmake_minimum_required(VERSION 2.8.4)/cmake_minimum_required(VERSION 3.5)/' \
+	# The bundled libsignal-protocol-c requires CMake < 3.5.
+	sed -i 's/cmake_minimum_required(VERSION 2.8.4)/cmake_minimum_required(VERSION 3.5)/' \
 		lib/axc/lib/libsignal-protocol-c/CMakeLists.txt || die "Failed to patch CMakeLists.txt"
 
-	# Prevent CMake's internal test-compile from failing by only compiling
-	# a static object instead of trying to link an executable that depends
-	# on libraries not yet built.
-	sed -i -e 's|cmake -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-fPIC \.\.|cmake -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-fPIC ..|' \
-		lib/axc/Makefile || die "Failed to patch lib/axc/Makefile"
+	# The bundled libsignal-protocol-c build inherits LDFLAGS from
+	# lib/axc/Makefile, which include a path to an .a file that does
+	# not exist yet. That breaks CMake's internal test-compile.
+	# Inject -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY via a
+	# cmake wrapper so the test-compile only builds an object file.
+	mkdir -p "${T}/cmake-wrap" || die
+	cat > "${T}/cmake-wrap/cmake" <<-EOF || die
+		#!/bin/sh
+		exec /usr/bin/cmake -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY "\$@"
+	EOF
+	chmod +x "${T}/cmake-wrap/cmake" || die
+	export PATH="${T}/cmake-wrap:${PATH}"
 }
 
 src_compile() {
 	# Use pkg-config to get the correct include paths for glib-2.0 and libpurple.
 	local my_cflags="$($(tc-getPKG_CONFIG) --cflags glib-2.0 purple)"
 
-	# Export CFLAGS and LDFLAGS so the Makefile can append its own
-	# required flags (like the path to chat.h) instead of overriding them.
+	# Export CFLAGS so the Makefile can append its own flags (chat.h).
 	export CFLAGS="${CFLAGS} ${my_cflags}"
-	export LDFLAGS="${LDFLAGS}"
 
 	emake \
 		CC="$(tc-getCC)" \
