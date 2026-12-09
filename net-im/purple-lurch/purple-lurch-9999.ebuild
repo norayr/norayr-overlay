@@ -28,7 +28,6 @@ RDEPEND="
 	net-im/pidgin
 	net-libs/libaxc
 	net-libs/libomemo
-	net-libs/libsignal-protocol-c
 "
 DEPEND="${RDEPEND}
 	virtual/pkgconfig
@@ -38,6 +37,14 @@ DEPEND="${RDEPEND}
 # Do not fetch the bundled submodules; the ebuild depends on the
 # corresponding system packages instead.
 EGIT_SUBMODULES=()
+
+src_prepare() {
+    default
+    # Remove the bundled libsignal-protocol-c source to avoid conflicts
+    # with the system-installed libomemo-c. Lurch will use its own
+    # internal headers and symbols for the Signal protocol.
+    rm -Rf lib/libsignal-protocol-c || die "Failed to remove bundled libsignal-protocol-c"
+}
 
 src_compile() {
 	emake \
