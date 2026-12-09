@@ -33,11 +33,14 @@ src_compile() {
 	# Use pkg-config to get the correct include paths for glib-2.0 and libpurple.
 	local my_cflags="$($(tc-getPKG_CONFIG) --cflags glib-2.0 purple)"
 
+	# Export CFLAGS and LDFLAGS so the Makefile can append its own
+	# required flags (like the path to chat.h) instead of overriding them.
+	export CFLAGS="${CFLAGS} ${my_cflags}"
+	export LDFLAGS="${LDFLAGS}"
+
 	emake \
 		CC="$(tc-getCC)" \
-		PKG_CONFIG="$(tc-getPKG_CONFIG)" \
-		CFLAGS="${CFLAGS} ${my_cflags}" \
-		LDFLAGS="${LDFLAGS}"
+		PKG_CONFIG="$(tc-getPKG_CONFIG)"
 }
 
 src_install() {
