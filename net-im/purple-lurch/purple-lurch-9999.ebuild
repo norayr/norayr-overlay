@@ -15,10 +15,8 @@ SLOT="0"
 KEYWORDS=""
 IUSE=""
 
-# Lurch builds its bundled libsignal-protocol-c, libaxc, and libomemo
-# from git submodules and links them into lurch.so. We therefore do
-# NOT depend on the system copies — this lets Dino keep libomemo-c
-# (which collides with libsignal-protocol-c headers) without conflict.
+# Lurch builds its bundled libraries from submodules. We do not depend
+# on the system copies to avoid conflicts with libomemo-c (used by Dino).
 RDEPEND="
 	dev-db/sqlite:3
 	dev-libs/glib:2
@@ -31,13 +29,14 @@ DEPEND="${RDEPEND}
 	virtual/pkgconfig
 "
 
-# Default behaviour: fetch all submodules. Do NOT set EGIT_SUBMODULES=().
-
 src_compile() {
+	# Use pkg-config to get the correct include paths for glib-2.0 and libpurple.
+	local my_cflags="$($(tc-getPKG_CONFIG) --cflags glib-2.0 purple)"
+
 	emake \
 		CC="$(tc-getCC)" \
 		PKG_CONFIG="$(tc-getPKG_CONFIG)" \
-		CFLAGS="${CFLAGS}" \
+		CFLAGS="${CFLAGS} ${my_cflags}" \
 		LDFLAGS="${LDFLAGS}"
 }
 
