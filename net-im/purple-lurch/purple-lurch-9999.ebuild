@@ -15,8 +15,6 @@ SLOT="0"
 KEYWORDS=""
 IUSE=""
 
-# Lurch builds its bundled libraries from submodules. We do not depend
-# on the system copies to avoid conflicts with libomemo-c (used by Dino).
 RDEPEND="
 	dev-db/sqlite:3
 	dev-libs/glib:2
@@ -28,6 +26,17 @@ RDEPEND="
 DEPEND="${RDEPEND}
 	virtual/pkgconfig
 "
+
+src_prepare() {
+	default
+
+	# Fix CMake compatibility with modern CMake (4.x).
+	# The bundled libsignal-protocol-c requires CMake < 3.5, which is no
+	# longer supported. Update the minimum required version to 3.5.
+	# See: https://bugs.gentoo.org/952102
+	sed -i -e 's/cmake_minimum_required(VERSION 2.8.4)/cmake_minimum_required(VERSION 3.5)/' \
+		lib/axc/lib/libsignal-protocol-c/CMakeLists.txt || die "Failed to patch CMakeLists.txt"
+}
 
 src_compile() {
 	# Use pkg-config to get the correct include paths for glib-2.0 and libpurple.
