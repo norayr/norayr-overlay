@@ -11,7 +11,7 @@ HOMEPAGE="https://github.com/norayr/barev-purple-oberon"
 EGIT_REPO_URI="https://github.com/norayr/${PN}.git"
 EGIT_BRANCH="main"
 
-LICENSE="GPL-3+"
+LICENSE="GPL-3+ MIT"
 SLOT="0"
 KEYWORDS=""
 IUSE="+gtk test"
@@ -30,7 +30,7 @@ RDEPEND="
 BDEPEND="
 	${PYTHON_DEPS}
 	>=dev-build/make-4.3
-	>=dev-lang/voc-5.3.0[network]
+	>=dev-lang/voc-5.4.4[network]
 	virtual/pkgconfig
 	test? (
 		sys-apps/dbus
@@ -74,7 +74,7 @@ src_install() {
 	barev_make DESTDIR="${D}" install
 	dodoc addresses.md identity.md images.md changes.md testing.md dbus.md \
 		posts.md post-snapshots.md publishing.md publishing-accounts.md \
-		post-io.md post-async.md
+		post-io.md post-async.md qr-code-license.md
 }
 
 pkg_postinst() {

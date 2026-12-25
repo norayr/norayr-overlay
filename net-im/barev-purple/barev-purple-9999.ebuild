@@ -11,7 +11,7 @@ HOMEPAGE="https://codeberg.org/norayr/barev-purple"
 EGIT_REPO_URI="https://codeberg.org/norayr/barev-purple.git"
 EGIT_BRANCH="main"
 
-LICENSE="GPL-3"
+LICENSE="GPL-3 MIT"
 SLOT="0"
 KEYWORDS=""
 IUSE="gstreamer +gtk test"
@@ -91,6 +91,7 @@ src_install() {
   fi
   dodoc readme.md CHANGELOG.md identity.md images.md dbus.md \
     feed-access.md post-store.md post-io.md post-async.md
+  newdoc vendor/qrcodegen/README.md qrcodegen.md
 }
 
 pkg_postinst() {
